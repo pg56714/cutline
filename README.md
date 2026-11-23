@@ -2,10 +2,10 @@
 
 English | [繁體中文](README.zh-TW.md)
 
-A small, fast screenshot tool for Windows in the style of Snipaste's capture mode:
+A small, fast screenshot tool for Windows, macOS and Linux in the style of Snipaste's capture mode:
 press a hotkey, the screen freezes, pick a region, annotate it, then copy, save or pin it.
 
-Written in Rust (egui + glow). The release is a single exe (also available as an installer) with no runtime.
+Written in Rust (egui + glow). On Windows the release is a single exe (also available as an installer) with no runtime.
 
 > Cutline is an independent project. It is not affiliated with or derived from Snipaste;
 > it only follows the same general workflow.
