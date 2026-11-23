@@ -214,8 +214,8 @@ updates `CHANGELOG.md` and the version, tags, builds Windows (installer + portab
 Linux (`.AppImage` + `.deb`), and publishes the release once every build has uploaded. The macOS and Linux builds
 are unsigned and less tested than the Windows one.
 
-`bun scripts/release.ts --dry-run` shows what the next release would contain, and `bun test scripts`
-runs the script's tests.
+`cargo run -p release -- --dry-run` shows what the next release would contain, and `cargo test -p release`
+runs the helper's tests.
 
 ## License
 

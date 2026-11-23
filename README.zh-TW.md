@@ -196,7 +196,7 @@ Commit 訊息遵循 [Conventional Commits](https://www.conventionalcommits.org/z
 建置 Windows(安裝程式與免安裝 `.exe`)、macOS(universal `.dmg`)與 Linux(`.AppImage` 與 `.deb`),等所有建置都上傳完畢後才發佈 release。
 macOS 與 Linux 的版本未經簽章,測試程度也不如 Windows 版。
 
-`bun scripts/release.ts --dry-run` 會顯示下一次發佈的內容,`bun test scripts` 會執行該腳本的測試。
+`cargo run -p release -- --dry-run` 會顯示下一次發佈的內容,`cargo test -p release` 會執行該工具的測試。
 
 ## 授權
 
