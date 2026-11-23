@@ -5,6 +5,10 @@ edition = "2024"
 description = "A fast, Snipaste-style screenshot tool: freeze, select, annotate, copy / save / pin."
 license = "Apache-2.0"
 
+# The release helper (tools/release) is a workspace member; a plain `cargo build` still builds only cutline.
+[workspace]
+members = ["tools/release"]
+
 [features]
 # Compile the scripted-input test harness into release builds too (dev/testing only).
 devscript = []
