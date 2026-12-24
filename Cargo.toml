@@ -73,6 +73,19 @@ binaries = [{ path = "cutline", main = true }]
 installer-icon = "assets/icon.ico"
 display-language-selector = false
 
+# apt installs these along with the .deb. libc6 is the version of the Ubuntu the release is built on:
+# on an older system apt then refuses the package instead of installing one that cannot start.
+[package.metadata.packager.deb]
+depends = [
+    "libc6 (>= 2.39)",
+    "libgtk-3-0",
+    "libayatana-appindicator3-1",
+    "libxdo3",
+    "libxkbcommon-x11-0",
+    "libgl1",
+    "libegl1",
+]
+
 [profile.release]
 opt-level = 3
 lto = "thin"

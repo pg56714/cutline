@@ -173,7 +173,7 @@ Ubuntu 22.04: the pipewire bindings that xcap pulls in on Linux need a newer lib
 
 At run time the Linux build needs `libgtk-3-0`, `libayatana-appindicator3-1`, `libxdo3` and
 `libxkbcommon-x11-0` (a desktop Ubuntu has them; a minimal install may not), plus the usual OpenGL
-(Mesa) libraries.
+(Mesa) libraries. Releases after v0.7.1 list them in the `.deb`, so `apt` installs what is missing.
 
 `cutline --now` takes a screenshot immediately without starting the resident tray process.
 

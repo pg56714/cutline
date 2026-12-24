@@ -159,6 +159,7 @@ Linux 上是直接和 X 伺服器溝通來擷取畫面(`src/capture_x11.rs`),所
 
 執行時 Linux 版需要 `libgtk-3-0`、`libayatana-appindicator3-1`、`libxdo3` 與 `libxkbcommon-x11-0`
 (桌面版 Ubuntu 都有,最小安裝可能沒有),以及一般的 OpenGL(Mesa)函式庫。
+v0.7.1 之後的 `.deb` 會列出這些套件,缺少的由 `apt` 自動安裝。
 
 `cutline --now` 會立刻截圖,不需要啟動常駐的系統匣程式。
 
