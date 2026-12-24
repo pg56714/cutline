@@ -105,6 +105,14 @@ fn config_hotkey() -> String {
     "F1".to_string()
 }
 
+/// The key to register and its name for the menu: F1 when `text` is not a key we understand.
+fn parse_hotkey(text: &str) -> (HotKey, String) {
+    match HotKey::from_str(text) {
+        Ok(key) => (key, text.to_string()),
+        Err(_) => (HotKey::new(None, Code::F1), "F1".to_string()),
+    }
+}
+
 fn tray_icon_image() -> Icon {
     // 32x32: blue rounded square with white crop corners.
     let n = 32usize;
@@ -163,10 +171,7 @@ pub fn run() {
     };
     update::tidy();
 
-    let hotkey_text = config_hotkey();
-    let hotkey = HotKey::from_str(&hotkey_text)
-        .or_else(|_| HotKey::from_str("F1"))
-        .unwrap_or_else(|_| HotKey::new(None, Code::F1));
+    let (hotkey, hotkey_text) = parse_hotkey(&config_hotkey());
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
 
@@ -276,6 +281,10 @@ pub fn run() {
             },
             Event::UserEvent(UserEvent::Updated(result)) => {
                 updating = false;
+                // Every outcome that keeps Cutline running leaves the update on offer.
+                if let Some(rel) = &found {
+                    update_item.set_text(format!("Update to v{}", rel.version()));
+                }
                 match result {
                     Ok(Outcome::Restart(path)) => match update::restart(&path) {
                         Ok(()) => {
@@ -293,13 +302,7 @@ Start it again by hand."
                         *control_flow = ControlFlow::Exit;
                     }
                     Ok(Outcome::OpenPage(url)) => update::open_url(&url),
-                    Err(e) => {
-                        update_item.set_text(format!(
-                            "Update to v{}",
-                            found.as_ref().map_or("", |r| r.version())
-                        ));
-                        message_box(&format!("Update failed: {e}"));
-                    }
+                    Err(e) => message_box(&format!("Update failed: {e}")),
                 }
             }
             Event::UserEvent(UserEvent::Menu(ev)) => {
@@ -562,4 +565,18 @@ fn spawn_capture() -> Option<Child> {
         .arg(path)
         .spawn()
         .ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_unknown_hotkey_shows_the_key_really_used() {
+        let f1 = HotKey::new(None, Code::F1);
+        assert_eq!(parse_hotkey("nonsense"), (f1, "F1".to_string()));
+        let (key, text) = parse_hotkey("ctrl+shift+KeyA");
+        assert_ne!(key, f1);
+        assert_eq!(text, "ctrl+shift+KeyA");
+    }
 }
