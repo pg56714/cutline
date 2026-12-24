@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.7.1 (2026-12-24)
+
+### Fixes
+
+- **tray:** restore the update item after opening the release page and show the hotkey in use ([3065fb6](https://github.com/pg56714/cutline/commit/3065fb6a3567753da615229932af3b84e9f6a181))
+- **overlay:** keep undo steps in place after a move, erase misses and failed saves ([bd37312](https://github.com/pg56714/cutline/commit/bd37312c148c7f9b961ca25f9ecbe3569b564d62))
+
+### Other
+
+- **release:** make AppRun executable for everyone so the AppImage builds again ([257b636](https://github.com/pg56714/cutline/commit/257b636ab293850179c0a337fea08e2df901ca23))
+- **readme:** say the macOS build is universal and list the update item in Chinese ([4a5c744](https://github.com/pg56714/cutline/commit/4a5c744c37b10c39b476cc047567f2dd961189a6))
+- **release:** cargo fmt ([9ab2a3f](https://github.com/pg56714/cutline/commit/9ab2a3f291311265db7f6c09f69988ed362a8329))
+- **readme:** point the release instructions at the Rust helper ([3896612](https://github.com/pg56714/cutline/commit/38966121762c57528a5ad9d63848dc92258aef9b))
+- **release:** replace the bun release script with a Rust helper ([0333a50](https://github.com/pg56714/cutline/commit/0333a5064bde9ab0fe2b5d1b8c246aac3b1c6b70))
+- **readme:** say the app runs on Windows, macOS and Linux ([049886c](https://github.com/pg56714/cutline/commit/049886c2fc5586577ecaf543fc619f2eedbf1c17))
+- **changelog:** point the commit links at the rewritten history ([6fb0d4a](https://github.com/pg56714/cutline/commit/6fb0d4a1b85a1a19c6de7ecdd8e914994fd0962a))
+- explain the macOS ad-hoc signature and what it does and does not give ([378dfb6](https://github.com/pg56714/cutline/commit/378dfb6cd446513ea7c1547b47dc890d4256e650))
+
 ## v0.7.0 (2026-11-18)
 
 ### Features
