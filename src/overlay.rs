@@ -149,7 +149,10 @@ enum Drag {
     Draw {
         start: Pos2,
     },
-    Erase,
+    /// `saved`: this drag has erased something, so its undo step is already there.
+    Erase {
+        saved: bool,
+    },
     /// Dragging the text box's right-edge handle; `grab` = pointer x minus the box's right edge.
     TextWidth {
         grab: f32,
@@ -181,7 +184,7 @@ fn text_job(text: &str, size: f32, c: Color32, wrap: f32) -> egui::text::LayoutJ
 
 /// A save dialog is open (it runs on its own thread).
 struct Export {
-    /// Dialog result: 0 pending, 1 saved, 2 cancelled.
+    /// Dialog result: 0 pending, 1 saved, 2 cancelled or failed.
     save_state: Arc<AtomicU8>,
 }
 
@@ -680,10 +683,8 @@ impl Overlay {
                 self.edit_rect = Rect::from_min_size(pos, vec2(TEXT_MIN_W, row));
                 self.drag = Drag::None;
             }
-            Tool::Eraser => {
-                self.push_history();
-                self.drag = Drag::Erase;
-            }
+            // The undo step is added once something is hit: a miss must not clear the redo steps.
+            Tool::Eraser => self.drag = Drag::Erase { saved: false },
         }
     }
 
@@ -768,9 +769,18 @@ impl Overlay {
         Rect::from_two_pos(min, max).intersect(screen)
     }
 
-    fn erase_at(&mut self, p: Pos2) {
+    /// Erases what is under `p`, as part of the undo step this drag already has (`saved`) or a new
+    /// one. Returns whether the drag has an undo step now.
+    fn erase_at(&mut self, p: Pos2, saved: bool) -> bool {
         let tol = 7.0;
+        if !self.shapes.iter().any(|s| annot_hit(s, p, tol)) {
+            return saved;
+        }
+        if !saved {
+            self.push_history();
+        }
         self.shapes.retain(|s| !annot_hit(s, p, tol));
+        true
     }
 
     fn start_export(&mut self, ctx: &Context, action: Action) {
@@ -861,15 +871,29 @@ impl Overlay {
                 dlg = dlg.set_directory(pics);
             }
         }
+        // Also a child of the overlay, or it would open behind it.
+        let failed = rfd::MessageDialog::new()
+            .set_title("Cutline")
+            .set_level(rfd::MessageLevel::Error)
+            .set_parent(frame);
         let c2 = ctx.clone();
         std::thread::spawn(move || {
-            let saved = dlg.save_file().and_then(|mut path| {
+            let saved = dlg.save_file().is_some_and(|mut path| {
                 if path.extension().is_none() {
                     path.set_extension("png");
                 }
-                image::RgbaImage::from_raw(w, h, rgba).and_then(|im| im.save(path).ok())
+                match write_image(&path, w, h, rgba) {
+                    Ok(()) => true,
+                    Err(e) => {
+                        failed
+                            .set_description(format!("Could not save {}: {e}", path.display()))
+                            .show();
+                        false
+                    }
+                }
             });
-            state.store(if saved.is_some() { 1 } else { 2 }, Ordering::SeqCst);
+            // Cancelled or failed: back to the overlay, with nothing lost.
+            state.store(if saved { 1 } else { 2 }, Ordering::SeqCst);
             c2.request_repaint();
         });
     }
@@ -1121,10 +1145,9 @@ impl Overlay {
                             .clamp(self.screen.min.y, self.screen.max.y - sel.height());
                         let new = Rect::from_min_size(min, sel.size());
                         let d = new.min - sel.min;
-                        // Annotations travel with the selection.
-                        for s in &mut self.shapes {
-                            annot_translate(s, d);
-                        }
+                        // Annotations travel with the selection, and so do the undo / redo steps:
+                        // otherwise undoing after a move would put them back at the old place.
+                        translate_all(&mut self.shapes, &mut self.undo, &mut self.redo, d);
                         self.sel = Some(new);
                     }
                 }
@@ -1134,7 +1157,10 @@ impl Overlay {
                         self.update_draw(start, Self::clamp_to(sel, p), i.shift);
                     }
                 }
-                Drag::Erase => self.erase_at(p),
+                Drag::Erase { saved } => {
+                    let saved = self.erase_at(p, *saved);
+                    self.drag = Drag::Erase { saved };
+                }
                 Drag::TextWidth { grab } => {
                     let grab = *grab;
                     if let Some(origin) = self.editing.as_ref().map(|e| e.pos) {
@@ -1853,6 +1879,13 @@ impl Overlay {
     }
 }
 
+fn write_image(path: &std::path::Path, w: u32, h: u32, rgba: Vec<u8>) -> Result<(), String> {
+    image::RgbaImage::from_raw(w, h, rgba)
+        .ok_or("the picture has the wrong size")?
+        .save(path)
+        .map_err(|e| e.to_string())
+}
+
 /// Hide the window first so it vanishes instantly; tearing down the GL context afterwards would
 /// otherwise show as a flash of black/white.
 fn close_overlay(ctx: &Context) {
@@ -1936,6 +1969,14 @@ fn annot_translate(a: &mut Annot, d: Vec2) {
             *pos += d;
             *bounds = bounds.translate(d);
         }
+    }
+}
+
+/// Moves the current annotations and every undo / redo step by `d`.
+fn translate_all(shapes: &mut [Annot], undo: &mut [Vec<Annot>], redo: &mut [Vec<Annot>], d: Vec2) {
+    let history = undo.iter_mut().chain(redo).flatten();
+    for a in shapes.iter_mut().chain(history) {
+        annot_translate(a, d);
     }
 }
 
@@ -2275,5 +2316,40 @@ fn draw_icon(p: &Painter, b: Btn, c: Pos2, col: Color32, bg: Color32) {
             p.rect_stroke(front, 2.5, st, StrokeKind::Middle);
         }
         Btn::Sep => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_failed_save_is_reported() {
+        let dir = std::env::temp_dir().join(format!("cutline-save-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let file = dir.join("shot.png");
+        assert!(write_image(&file, 1, 1, vec![0; 4]).is_err(), "no folder");
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(write_image(&file, 1, 1, vec![0; 4]).is_ok());
+        assert!(write_image(&file, 2, 2, vec![0; 4]).is_err(), "wrong size");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn undo_and_redo_steps_move_with_the_selection() {
+        let at = |x: f32, y: f32| Annot::Mosaic {
+            r: Rect::from_min_size(pos2(x, y), vec2(10.0, 10.0)),
+        };
+        let min = |a: &Annot| match a {
+            Annot::Mosaic { r } => r.min,
+            _ => unreachable!(),
+        };
+        let mut shapes = vec![at(0.0, 0.0), at(20.0, 0.0)];
+        let mut undo = vec![vec![], vec![at(0.0, 0.0)]];
+        let mut redo = vec![vec![at(0.0, 0.0), at(20.0, 0.0), at(40.0, 0.0)]];
+        translate_all(&mut shapes, &mut undo, &mut redo, vec2(5.0, 7.0));
+        assert_eq!(min(&shapes[1]), pos2(25.0, 7.0));
+        assert_eq!(min(&undo[1][0]), pos2(5.0, 7.0));
+        assert_eq!(min(&redo[0][2]), pos2(45.0, 7.0));
     }
 }
