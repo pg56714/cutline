@@ -405,8 +405,14 @@ mod tests {
             );
             let new = set_lock_version(&lock, "0.10.0");
             assert_eq!(new, lock.replace("0.9.0", "0.10.0"));
-            assert!(new.contains("version = \"1.0.1\""), "other crates keep theirs");
-            assert!(new.contains("version = \"0.0.0\""), "the release crate keeps its own");
+            assert!(
+                new.contains("version = \"1.0.1\""),
+                "other crates keep theirs"
+            );
+            assert!(
+                new.contains("version = \"0.0.0\""),
+                "the release crate keeps its own"
+            );
         }
     }
 }
