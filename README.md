@@ -26,7 +26,7 @@ Grab the file for your system from the [latest release](https://github.com/pg567
 | --- | --- | --- |
 | Windows | `cutline_*_x64-setup.exe` | Installer |
 | Windows | `cutline_windows_x64.exe` | Portable, runs without installing |
-| macOS | `Cutline_*.dmg` | Apple Silicon |
+| macOS | `Cutline_*.dmg` | Universal (Apple Silicon and Intel; not tested on Intel yet) |
 | Linux | `cutline_*_x86_64.AppImage` | `chmod +x` first |
 | Linux | `cutline_*_amd64.deb` | Debian / Ubuntu: `sudo apt install ./cutline_*.deb` |
 

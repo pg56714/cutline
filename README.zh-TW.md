@@ -24,13 +24,13 @@
 | --- | --- | --- |
 | Windows | `cutline_*_x64-setup.exe` | 安裝程式 |
 | Windows | `cutline_windows_x64.exe` | 免安裝,直接執行 |
-| macOS | `Cutline_*.dmg` | Apple Silicon |
+| macOS | `Cutline_*.dmg` | Universal(Apple Silicon 與 Intel;Intel 尚未測試) |
 | Linux | `cutline_*_x86_64.AppImage` | 先執行 `chmod +x` |
 | Linux | `cutline_*_amd64.deb` | Debian / Ubuntu:`sudo apt install ./cutline_*.deb` |
 
 ## 功能
 
-- **全域熱鍵**(預設 `F1`)和系統匣圖示(`Capture` / `Start with Windows` / `Quit`)。
+- **全域熱鍵**(預設 `F1`)和系統匣圖示(`Capture` / `Start with Windows` / `Check for updates` / `Quit`)。
 - **先凍結,再選取**:畫面在任何東西畫出來*之前*就先擷取,所以截到的就是你當下看到的樣子。
 - **滑鼠移到視窗上會自動吸附**,點一下就選取該視窗,也可以拖曳選取任意區域。
 - **放大鏡**:顯示游標下的像素座標與 RGB,按 `C` 可把顏色以 `#RRGGBB` 複製起來。
