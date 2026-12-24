@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7.2 (2026-12-24)
+
+### Fixes
+
+- **linux:** list the .deb's dependencies so apt installs them ([26832f2](https://github.com/pg56714/cutline/commit/26832f2dced1bc347ffe4a30168a15d9d929149b))
+
 ## v0.7.1 (2026-12-24)
 
 ### Fixes
